@@ -8,19 +8,14 @@ The home page requires a Clerk session. Signed-out visitors are redirected to
 `/sign-in` and can create an account at `/sign-up`. The profile menu on the
 home page provides account settings and sign-out.
 
-For a fresh checkout, install dependencies with `npm ci` and set these values
-in `.env.local` using the development keys from your Clerk dashboard.
+For a fresh checkout, run `npm ci`, copy `.env.example` to `.env.local`, and
+fill in both development keys from your Clerk dashboard. Run `npm run dev`
+and open [localhost:3000](http://localhost:3000).
 
-```dotenv
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
-CLERK_SECRET_KEY=
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-```
-
-Run `npm run dev` and open [localhost:3000](http://localhost:3000).
-Keep the secret key server-side. For deployment, set the same variables on
-the host with production keys before building.
+On Railway, configure the six variables from `.env.example` on the app service.
+Keep `CLERK_SECRET_KEY` server-side. Before a public launch, use a matching pair
+of Clerk production keys and rebuild so Next.js includes the new publishable
+key in the browser bundle.
 
 New pages, Route Handlers, and Server Actions are public by default. Call
 `await auth.protect()` from `@clerk/nextjs/server` before accessing private data.
