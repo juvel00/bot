@@ -1,3 +1,5 @@
+import { ClerkProvider } from "@clerk/nextjs"
+import { shadcn } from "@clerk/ui/themes"
 import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
@@ -26,17 +28,27 @@ export default function RootLayout({
       lang="en"
       dir={direction}
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", geist.variable)}
+      className={cn(
+        "antialiased",
+        fontMono.variable,
+        "font-sans",
+        geist.variable
+      )}
     >
       <body>
-        <ThemeProvider>
-          <DirectionProvider direction={direction}>
-            <TooltipProvider>
-              <BaseToaster>{children}</BaseToaster>
-            </TooltipProvider>
-            <SonnerToaster position="top-right" />
-          </DirectionProvider>
-        </ThemeProvider>
+        <ClerkProvider
+          appearance={{ theme: shadcn }}
+          afterSignOutUrl="/sign-in"
+        >
+          <ThemeProvider>
+            <DirectionProvider direction={direction}>
+              <TooltipProvider>
+                <BaseToaster>{children}</BaseToaster>
+              </TooltipProvider>
+              <SonnerToaster position="top-right" />
+            </DirectionProvider>
+          </ThemeProvider>
+        </ClerkProvider>
       </body>
     </html>
   )
