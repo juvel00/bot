@@ -54,7 +54,7 @@ const presets = [
   },
 ]
 
-export function BotDialog() {
+export function BotDialog({ children }: { children?: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const {
     control,
@@ -100,10 +100,12 @@ export function BotDialog() {
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogTrigger render={<Button variant="secondary" />}>
-        <PlusIcon data-icon="inline-start" />
-        Create a new bot
-      </DialogTrigger>
+      {children ?? (
+        <DialogTrigger render={<Button variant="secondary" />}>
+          <PlusIcon data-icon="inline-start" />
+          Create a new bot
+        </DialogTrigger>
+      )}
       <DialogContent className="dark max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>New bot</DialogTitle>

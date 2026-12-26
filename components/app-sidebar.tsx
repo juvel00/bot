@@ -1,18 +1,97 @@
 import { UserButton } from "@clerk/nextjs"
+import { formatDistanceToNowStrict } from "date-fns"
+import { PlusIcon, UsersIcon } from "lucide-react"
 
+import { BotDialog } from "@/components/bot-dialog"
+import { ChatAvatar } from "@/components/chat-avatar"
+import { Button } from "@/components/ui/button"
+import { DialogTrigger } from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { getUserChats } from "@/queries/bots"
 
-export function AppSidebar() {
+export async function AppSidebar() {
+  const chats = await getUserChats()
+
   return (
     <Sidebar>
-      <SidebarContent />
+      <SidebarHeader className="flex-row justify-end">
+        <BotDialog>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon" aria-label="Create" />
+              }
+            >
+              <PlusIcon />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="dark w-52">
+              <DropdownMenuGroup>
+                <DialogTrigger
+                  nativeButton={false}
+                  render={<DropdownMenuItem />}
+                >
+                  <PlusIcon className="text-muted-foreground" />
+                  Create new bot
+                </DialogTrigger>
+                <DropdownMenuItem>
+                  <UsersIcon className="text-muted-foreground" />
+                  Create group chat
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </BotDialog>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu aria-label="Chats" className="gap-1">
+              {chats.map((chat) => (
+                <SidebarMenuItem key={chat.id}>
+                  <SidebarMenuButton render={<div />} size="lg">
+                    <ChatAvatar seed={chat.avatar} className="shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium">
+                          {chat.name}
+                        </span>
+                        <time
+                          dateTime={chat.lastMessageAt.toISOString()}
+                          className="shrink-0 text-xs text-muted-foreground"
+                        >
+                          {formatDistanceToNowStrict(chat.lastMessageAt)}
+                        </time>
+                      </div>
+                      {chat.lastMessagePreview && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {chat.lastMessagePreview}
+                        </p>
+                      )}
+                    </div>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>

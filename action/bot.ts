@@ -2,7 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server"
 import { nanoid } from "nanoid"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 
 import { db } from "@/db"
 import {
@@ -32,6 +32,6 @@ export async function createBot(input: BotInput) {
     db.insert(chats).values({ id: chatId, userId }),
     db.insert(chatMembers).values({ chatId, botId }),
   ])
-  revalidatePath("/")
+  refresh()
   return { error: null }
 }
