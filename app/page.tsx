@@ -1,19 +1,39 @@
-import { UserButton } from "@clerk/nextjs"
 import { auth } from "@clerk/nextjs/server"
+import { PlusIcon } from "lucide-react"
+
+import { ChatAvatar } from "@/components/chat-avatar"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 export default async function Page() {
   await auth.protect()
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-3xl flex-col gap-6 p-6">
-      <header className="flex items-center justify-between gap-4 border-b pb-4">
-        <h1 className="text-lg font-semibold">Your workspace</h1>
-        <UserButton />
-      </header>
-      <p className="text-sm text-muted-foreground">
-        Press <kbd className="rounded border px-1.5 py-0.5">D</kbd> to toggle
-        dark mode.
-      </p>
+    <main className="dark flex min-h-svh bg-background text-foreground">
+      <Empty>
+        <EmptyHeader>
+          <ChatAvatar seed={crypto.randomUUID()} className="mb-4" />
+          <EmptyTitle role="heading" aria-level={1}>
+            Meet your first bot
+          </EmptyTitle>
+          <EmptyDescription>
+            Every bot gets its own personality, memory, and face. Spin one up
+            and start the conversation.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="secondary" type="button">
+            <PlusIcon data-icon="inline-start" />
+            Create a new bot
+          </Button>
+        </EmptyContent>
+      </Empty>
     </main>
   )
 }
