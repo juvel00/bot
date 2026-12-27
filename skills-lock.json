@@ -7,6 +7,13 @@
       "source": "vercel/ai-elements",
       "sourceType": "github"
     },
+    "ai-sdk": {
+      "commit": "09efe8942f1e6d7daaab2ece35e46439a43f05cf",
+      "computedHash": "dc62304b7b4f4def3be201f2e9b066c1e5f47420b38cef82c2b06b14c267dd84",
+      "skillPath": "skills/ai-sdk/SKILL.md",
+      "source": "vercel/ai",
+      "sourceType": "github"
+    },
     "clerk": {
       "commit": "2daa3320d35ce7093159b0abbd7bef37fd2da871",
       "computedHash": "1ce4e78b0b8c48cab3ffc5777e499970176e0ef6a9f2ebf4539bf1ba7ea3cdcf",
