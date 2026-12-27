@@ -1,7 +1,11 @@
 "use client"
 
 import { useChat } from "@ai-sdk/react"
+import type { ChatSessionPersistedState } from "@trigger.dev/sdk/chat"
+import { useTriggerChatTransport } from "@trigger.dev/sdk/chat/react"
+import type { UIMessage } from "ai/ui"
 
+import { mintChatAccessToken, startChatSession } from "@/action/chat"
 import {
   Conversation,
   ConversationContent,
@@ -18,9 +22,36 @@ import {
   PromptInputSubmit,
   PromptInputTextarea,
 } from "@/components/ai-elements/prompt-input"
+import type { botChat } from "@/trigger/chat"
 
-export function Chat({ id, name }: { id: string; name: string }) {
-  const { messages, sendMessage, status, stop, error } = useChat({ id })
+type ChatProps = {
+  id: string
+  name: string
+  instructions: string
+  initialMessages: UIMessage[]
+  session?: ChatSessionPersistedState
+}
+
+export function Chat({
+  id,
+  name,
+  instructions,
+  initialMessages,
+  session,
+}: ChatProps) {
+  const transport = useTriggerChatTransport<typeof botChat>({
+    task: "bot-chat",
+    clientData: { instructions },
+    startSession: ({ chatId }) => startChatSession(chatId),
+    accessToken: ({ chatId }) => mintChatAccessToken(chatId),
+    sessions: session ? { [id]: session } : undefined,
+  })
+  const { messages, sendMessage, status, stop, error } = useChat({
+    id,
+    transport,
+    messages: initialMessages,
+    resume: session?.isStreaming,
+  })
   const busy = status === "submitted" || status === "streaming"
 
   return (
@@ -68,7 +99,13 @@ export function Chat({ id, name }: { id: string; name: string }) {
             disabled={busy}
           />
           <PromptInputFooter className="justify-end">
-            <PromptInputSubmit status={status} onStop={stop} />
+            <PromptInputSubmit
+              status={status}
+              onStop={() => {
+                void stop()
+                void transport.stopGeneration(id)
+              }}
+            />
           </PromptInputFooter>
         </PromptInput>
       </div>

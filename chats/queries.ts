@@ -2,11 +2,13 @@ import "server-only"
 
 import { auth } from "@clerk/nextjs/server"
 import { and, eq } from "drizzle-orm"
+import { cache } from "react"
 
 import { db } from "@/db"
 import { bots, chatMembers, chats } from "@/db/schema"
 
-export async function getChat(chatId: string) {
+export const getChat = cache(async (chatId: string) => {
+  if (typeof chatId !== "string" || !chatId) return
   const { userId } = await auth.protect()
 
   const [chat] = await db
@@ -33,5 +35,12 @@ export async function getChat(chatId: string) {
     .orderBy(chatMembers.joinedAt, chatMembers.botId)
     .limit(1)
 
-  return chat
-}
+  if (!chat) return
+  const { name, job, instructions } = chat.bot
+  return {
+    ...chat,
+    instructions: [`You are ${name}. Your job: ${job}`, instructions]
+      .filter(Boolean)
+      .join("\n"),
+  }
+})
