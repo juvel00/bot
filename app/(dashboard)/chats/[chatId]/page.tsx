@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { getChat } from "@/chats/queries"
+import { Chat } from "@/components/chat"
 import { ChatHeader } from "@/components/chat-header"
 
 export default async function Page({
@@ -13,5 +14,10 @@ export default async function Page({
 
   if (!chat) notFound()
 
-  return <ChatHeader bot={chat.bot} />
+  return (
+    <div className="flex h-dvh min-w-0 flex-col">
+      <ChatHeader bot={chat.bot} />
+      <Chat key={chat.id} id={chat.id} name={chat.bot.name} />
+    </div>
+  )
 }
