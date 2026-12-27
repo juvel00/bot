@@ -168,6 +168,13 @@
       "source": "clerk/skills",
       "sourceType": "github"
     },
+    "daytona": {
+      "commit": "5897ef282baf8ee1e72ea42d4d700c7bbee41723",
+      "computedHash": "fc969f160ddf841c1091865c0ebaa5c6502fc9a40200146471f0fbbe80e1fe64",
+      "skillPath": "skills/daytona/SKILL.md",
+      "source": "daytona/skills",
+      "sourceType": "github"
+    },
     "migrate-radix-to-base": {
       "commit": "b37b8de86abf8da35698ac8a0249118959330ed6",
       "computedHash": "7644de21e9aa533904def58c30f809ae6574c3cabc6396ab8b03dee751e8ffbe",
