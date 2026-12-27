@@ -1,11 +1,11 @@
 import { UserButton } from "@clerk/nextjs"
 import { formatDistanceToNowStrict } from "date-fns"
 import { PlusIcon, UsersIcon } from "lucide-react"
-import Link from "next/link"
 
 import { BotDialog } from "@/components/bot-dialog"
 import { ChatAvatar } from "@/components/chat-avatar"
 import { ChatSearch } from "@/components/chat-search"
+import { SidebarChats } from "@/components/sidebar-chats"
 import { Button } from "@/components/ui/button"
 import { DialogTrigger } from "@/components/ui/dialog"
 import {
@@ -97,23 +97,7 @@ export async function AppSidebar() {
       <SidebarContent className="group-data-[collapsible=icon]:overflow-y-auto">
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu
-              aria-label="Chats"
-              className="gap-1 group-data-[collapsible=icon]:items-center"
-            >
-              {items.map((chat) => (
-                <SidebarMenuItem key={chat.id}>
-                  <SidebarMenuButton
-                    render={<Link href={chat.href} aria-label={chat.name} />}
-                    tooltip={chat.name}
-                    className="group-data-[collapsible=icon]:justify-center"
-                    size="lg"
-                  >
-                    {chat.content}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
+            <SidebarChats items={items} />
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>

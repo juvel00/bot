@@ -1,0 +1,37 @@
+import { MonitorIcon } from "lucide-react"
+
+import { BotDialog, type EditableBot } from "@/components/bot-dialog"
+import { ChatAvatar } from "@/components/chat-avatar"
+import { Button } from "@/components/ui/button"
+import { DialogTrigger } from "@/components/ui/dialog"
+
+type ChatHeaderProps = {
+  bot: EditableBot
+}
+
+export function ChatHeader({ bot }: ChatHeaderProps) {
+  return (
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+      <BotDialog key={bot.id} bot={bot}>
+        <DialogTrigger
+          render={<Button type="button" variant="ghost" />}
+          aria-label={`Edit ${bot.name}`}
+          className="-ml-2 min-w-0 shrink gap-2 px-2"
+        >
+          <ChatAvatar seed={bot.avatar} className="size-5 shrink-0" />
+          <span className="truncate">{bot.name}</span>
+        </DialogTrigger>
+      </BotDialog>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="ml-auto"
+        aria-label="Desktop"
+        disabled
+      >
+        <MonitorIcon />
+      </Button>
+    </header>
+  )
+}

@@ -17,7 +17,7 @@ import {
 import { Kbd } from "@/components/ui/kbd"
 import { useSidebar } from "@/components/ui/sidebar"
 
-type ChatSearchItem = {
+export type ChatSearchItem = {
   id: string
   href: string
   name: string

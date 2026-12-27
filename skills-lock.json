@@ -1,5 +1,12 @@
 {
   "skills": {
+    "ai-elements": {
+      "commit": "3f8282d135ca36a51120a3400c9ff5e12bc1dc51",
+      "computedHash": "e92b5aca35680ce4a8ed672ae9d8d8b58335e7fd48e3321911590882a7e7f619",
+      "skillPath": "skills/ai-elements/SKILL.md",
+      "source": "vercel/ai-elements",
+      "sourceType": "github"
+    },
     "clerk": {
       "commit": "2daa3320d35ce7093159b0abbd7bef37fd2da871",
       "computedHash": "1ce4e78b0b8c48cab3ffc5777e499970176e0ef6a9f2ebf4539bf1ba7ea3cdcf",

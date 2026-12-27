@@ -1,13 +1,24 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, ShuffleIcon } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
-import { createBot } from "@/action/bot"
+import { createBot, deleteBot, updateBot } from "@/action/bot"
 import { ChatAvatar } from "@/components/chat-avatar"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -30,7 +41,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { insertBotSchema, type BotInput } from "@/db/schema"
+import { insertBotSchema, type Bot, type BotInput } from "@/db/schema"
 
 const presets = [
   {
@@ -54,8 +65,18 @@ const presets = [
   },
 ]
 
-export function BotDialog({ children }: { children?: React.ReactNode }) {
+export type EditableBot = Pick<Bot, "id" | keyof BotInput>
+
+type BotDialogProps = {
+  bot?: EditableBot
+  children?: React.ReactNode
+}
+
+export function BotDialog({ bot, children }: BotDialogProps) {
   const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [deleteError, setDeleteError] = useState<string>()
+  const [deleting, startDelete] = useTransition()
   const {
     control,
     register,
@@ -71,29 +92,31 @@ export function BotDialog({ children }: { children?: React.ReactNode }) {
   const avatar = useWatch({ control, name: "avatar" })
 
   function changeOpen(next: boolean) {
-    if (isSubmitting) return
+    if (isSubmitting || confirming || deleting) return
     if (next)
       reset({
-        name: "",
-        job: "",
-        instructions: "",
-        avatar: crypto.randomUUID(),
+        name: bot?.name ?? "",
+        job: bot?.job ?? "",
+        instructions: bot?.instructions ?? "",
+        avatar: bot?.avatar ?? crypto.randomUUID(),
       })
     setOpen(next)
   }
 
   async function submit(values: BotInput) {
     try {
-      const { error } = await createBot(values)
+      const { error } = bot
+        ? await updateBot(bot.id, values)
+        : await createBot(values)
       if (error) {
         setError("root", { message: error })
         return
       }
       setOpen(false)
-      toast.success(`${values.name} created`)
+      toast.success(`${values.name} ${bot ? "updated" : "created"}`)
     } catch {
       setError("root", {
-        message: "Couldn't create the bot. Please try again.",
+        message: `Couldn't ${bot ? "update" : "create"} the bot. Please try again.`,
       })
     }
   }
@@ -108,9 +131,11 @@ export function BotDialog({ children }: { children?: React.ReactNode }) {
       )}
       <DialogContent className="dark max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New bot</DialogTitle>
+          <DialogTitle>{bot ? "Edit bot" : "New bot"}</DialogTitle>
           <DialogDescription>
-            Give it a face, a name, and a job to do.
+            {bot
+              ? "Update the bot’s face, name, job, or instructions."
+              : "Give it a face, a name, and a job to do."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4">
@@ -189,6 +214,56 @@ export function BotDialog({ children }: { children?: React.ReactNode }) {
           </fieldset>
           <FieldError>{errors.root?.message}</FieldError>
           <DialogFooter>
+            {bot && (
+              <AlertDialog
+                open={confirming}
+                onOpenChange={(next) => {
+                  if (deleting) return
+                  setDeleteError(undefined)
+                  setConfirming(next)
+                }}
+              >
+                <AlertDialogTrigger
+                  render={<Button type="button" variant="destructive" />}
+                  className="sm:mr-auto"
+                  disabled={isSubmitting}
+                >
+                  Delete bot
+                </AlertDialogTrigger>
+                <AlertDialogContent className="dark">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="break-all">
+                      Delete {bot.name}?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This permanently deletes the bot and its direct chats.
+                      Group chats will remain without this bot. This cannot be
+                      undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <FieldError>{deleteError}</FieldError>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel type="button" disabled={deleting}>
+                      Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      type="button"
+                      variant="destructive"
+                      disabled={deleting}
+                      onClick={() => {
+                        setDeleteError(undefined)
+                        startDelete(async () => {
+                          const { error } = await deleteBot(bot.id)
+                          setDeleteError(error)
+                        })
+                      }}
+                    >
+                      {deleting ? "Deleting…" : "Delete bot"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
             <DialogClose
               render={
                 <Button
@@ -201,7 +276,13 @@ export function BotDialog({ children }: { children?: React.ReactNode }) {
               Cancel
             </DialogClose>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Creating…" : "Create bot"}
+              {bot
+                ? isSubmitting
+                  ? "Saving…"
+                  : "Save changes"
+                : isSubmitting
+                  ? "Creating…"
+                  : "Create bot"}
             </Button>
           </DialogFooter>
         </form>
