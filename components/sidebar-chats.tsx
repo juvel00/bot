@@ -8,6 +8,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar"
 
 function revealChat(link: HTMLAnchorElement | null) {
@@ -16,6 +17,7 @@ function revealChat(link: HTMLAnchorElement | null) {
 
 export function SidebarChats({ items }: { items: ChatSearchItem[] }) {
   const { chatId } = useParams()
+  const { setOpenMobile } = useSidebar()
 
   return (
     <SidebarMenu
@@ -33,6 +35,7 @@ export function SidebarChats({ items }: { items: ChatSearchItem[] }) {
                 <Link
                   ref={active ? revealChat : undefined}
                   href={chat.href}
+                  onClick={() => setOpenMobile(false)}
                   aria-label={chat.name}
                   aria-current={active ? "page" : undefined}
                 />

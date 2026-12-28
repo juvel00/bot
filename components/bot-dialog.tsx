@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, ShuffleIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -40,6 +41,7 @@ import {
   FieldTitle,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { useSidebar } from "@/components/ui/sidebar"
 import { Textarea } from "@/components/ui/textarea"
 import { insertBotSchema, type Bot, type BotInput } from "@/db/schema"
 
@@ -73,6 +75,8 @@ type BotDialogProps = {
 }
 
 export function BotDialog({ bot, children }: BotDialogProps) {
+  const router = useRouter()
+  const { setOpenMobile } = useSidebar()
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [deleteError, setDeleteError] = useState<string>()
@@ -105,15 +109,19 @@ export function BotDialog({ bot, children }: BotDialogProps) {
 
   async function submit(values: BotInput) {
     try {
-      const { error } = bot
+      const result = bot
         ? await updateBot(bot.id, values)
         : await createBot(values)
-      if (error) {
-        setError("root", { message: error })
+      if (result.error) {
+        setError("root", { message: result.error })
         return
       }
       setOpen(false)
       toast.success(`${values.name} ${bot ? "updated" : "created"}`)
+      if ("chatId" in result) {
+        setOpenMobile(false)
+        router.push(`/chats/${result.chatId}`)
+      }
     } catch {
       setError("root", {
         message: `Couldn't ${bot ? "update" : "create"} the bot. Please try again.`,

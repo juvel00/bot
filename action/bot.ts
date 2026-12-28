@@ -1,6 +1,11 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server"
+import {
+  Daytona,
+  DaytonaAuthenticationError,
+  DaytonaNotFoundError,
+} from "@daytona/sdk"
 import { and, eq, inArray } from "drizzle-orm"
 import { nanoid } from "nanoid"
 import { refresh, revalidatePath } from "next/cache"
@@ -15,6 +20,18 @@ import {
   type BotInput,
 } from "@/db/schema"
 
+const daytona = new Daytona().v0
+
+async function deleteSandbox(sandboxId: string) {
+  try {
+    const sandbox = await daytona.get(sandboxId)
+    await daytona.delete(sandbox)
+  } catch (error) {
+    // A previous attempt may have deleted the sandbox before the DB write failed.
+    if (!(error instanceof DaytonaNotFoundError)) throw error
+  }
+}
+
 export async function createBot(input: BotInput) {
   const { userId } = await auth()
   if (!userId) return { error: "Sign in to create a bot." }
@@ -24,18 +41,45 @@ export async function createBot(input: BotInput) {
 
   const botId = nanoid()
   const chatId = nanoid()
-  await db.batch([
-    db.insert(bots).values({
-      ...result.data,
-      instructions: result.data.instructions || null,
-      id: botId,
-      userId,
-    }),
-    db.insert(chats).values({ id: chatId, userId }),
-    db.insert(chatMembers).values({ chatId, botId }),
-  ])
+  let sandboxId: string | undefined
+  try {
+    const sandbox = await daytona.create({
+      labels: { botId },
+      // Stop even if the server exits before the explicit stop below.
+      autoStopInterval: 1,
+      autoDeleteInterval: -1,
+    })
+    sandboxId = sandbox.id
+    await sandbox.stop()
+
+    await db.batch([
+      db.insert(bots).values({
+        ...result.data,
+        instructions: result.data.instructions || null,
+        id: botId,
+        userId,
+        sandboxId,
+      }),
+      db.insert(chats).values({ id: chatId, userId }),
+      db.insert(chatMembers).values({ chatId, botId }),
+    ])
+  } catch (error) {
+    console.error("Bot creation failed", error instanceof Error && error.name)
+    if (sandboxId) {
+      await deleteSandbox(sandboxId).catch(() => {
+        console.error("Failed to clean up Daytona sandbox", sandboxId)
+      })
+    }
+    if (error instanceof DaytonaAuthenticationError) {
+      return {
+        error:
+          "Daytona authentication failed. Check the server's Daytona v0 API key.",
+      }
+    }
+    return { error: "Couldn't create the bot. Please try again." }
+  }
   refresh()
-  return { error: null }
+  return { error: null, chatId }
 }
 
 export async function updateBot(botId: string, input: BotInput) {
@@ -74,6 +118,13 @@ export async function deleteBot(botId: string) {
     .where(ownedBot)
 
   try {
+    const [bot] = await db
+      .select({ sandboxId: bots.sandboxId })
+      .from(bots)
+      .where(ownedBot)
+    if (!bot) return { error: "Bot not found." }
+    if (bot.sandboxId) await deleteSandbox(bot.sandboxId)
+
     const [, [deleted]] = await db.batch([
       db
         .delete(chats)

@@ -9,25 +9,29 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export default async function Page() {
   await auth.protect()
 
   return (
-    <Empty>
-      <EmptyHeader>
-        <ChatAvatar seed={crypto.randomUUID()} className="mb-4" />
-        <EmptyTitle role="heading" aria-level={1}>
-          Meet your first bot
-        </EmptyTitle>
-        <EmptyDescription>
-          Every bot gets its own personality, memory, and face. Spin one up and
-          start the conversation.
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <BotDialog />
-      </EmptyContent>
-    </Empty>
+    <>
+      <SidebarTrigger className="m-2 md:hidden" />
+      <Empty>
+        <EmptyHeader>
+          <ChatAvatar seed={crypto.randomUUID()} className="mb-4" />
+          <EmptyTitle role="heading" aria-level={1}>
+            Start a conversation
+          </EmptyTitle>
+          <EmptyDescription>
+            Choose a chat from the sidebar or create a bot with its own name,
+            job, and workspace.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <BotDialog />
+        </EmptyContent>
+      </Empty>
+    </>
   )
 }

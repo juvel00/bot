@@ -4,6 +4,7 @@ import { BotDialog, type EditableBot } from "@/components/bot-dialog"
 import { ChatAvatar } from "@/components/chat-avatar"
 import { Button } from "@/components/ui/button"
 import { DialogTrigger } from "@/components/ui/dialog"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 type ChatHeaderProps = {
   bot: EditableBot
@@ -12,6 +13,7 @@ type ChatHeaderProps = {
 export function ChatHeader({ bot }: ChatHeaderProps) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+      <SidebarTrigger className="md:hidden" />
       <BotDialog key={bot.id} bot={bot}>
         <DialogTrigger
           render={<Button type="button" variant="ghost" />}

@@ -27,13 +27,13 @@ export type ChatSearchItem = {
 export function ChatSearch({ items }: { items: ChatSearchItem[] }) {
   const [open, setOpen] = useState(false)
   const router = useRouter()
-  const { state, isMobile } = useSidebar()
+  const { state, isMobile, setOpenMobile } = useSidebar()
   const collapsed = !isMobile && state === "collapsed"
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (
-        event.key.toLowerCase() === "k" &&
+        (event.key === "k" || event.key === "K") &&
         (event.metaKey || event.ctrlKey) &&
         !event.shiftKey &&
         !event.altKey
@@ -102,6 +102,7 @@ export function ChatSearch({ items }: { items: ChatSearchItem[] }) {
                   keywords={[item.name]}
                   onSelect={() => {
                     setOpen(false)
+                    setOpenMobile(false)
                     router.push(item.href)
                   }}
                 >

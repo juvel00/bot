@@ -39,8 +39,13 @@ export const getChat = cache(async (chatId: string) => {
   const { name, job, instructions } = chat.bot
   return {
     ...chat,
-    instructions: [`You are ${name}. Your job: ${job}`, instructions]
+    instructions: [
+      `Your name is ${name}. Your assigned role is ${job}.`,
+      "Your purpose is to help the user accomplish their goal in that role. Tailor your answers to their situation, ask a focused question when essential details are missing, and be clear about uncertainty.",
+      "Your workspace is a dedicated Daytona sandbox, isolated from the user's device and other bots. Do not assume it is running or claim to know its current contents or state.",
+      instructions && `Additional guidance for your role\n${instructions}`,
+    ]
       .filter(Boolean)
-      .join("\n"),
+      .join("\n\n"),
   }
 })
