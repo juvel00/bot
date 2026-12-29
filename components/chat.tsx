@@ -38,6 +38,7 @@ import {
   type ToolPart,
 } from "@/components/ai-elements/tool"
 import { ChatAvatar } from "@/components/chat-avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SelectGroup } from "@/components/ui/select"
 import type { ChatBot } from "@/db/schema"
@@ -99,14 +100,9 @@ type ChatProps = {
   session?: ChatSessionPersistedState
 }
 
-function messageAuthor(message: UIMessage | undefined, bots: ChatBot[]) {
+function messageBot(message: UIMessage | undefined, bots: ChatBot[]) {
   const metadata = message?.metadata
-  if (
-    message?.role !== "assistant" ||
-    !metadata ||
-    typeof metadata !== "object" ||
-    !("botId" in metadata)
-  )
+  if (!metadata || typeof metadata !== "object" || !("botId" in metadata))
     return
   return bots.find((bot) => bot.id === metadata.botId)
 }
@@ -134,7 +130,7 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
   const interrupted =
     status === "error" && messages.at(-1)?.role === "assistant"
   const retryBotId =
-    group && interrupted ? messageAuthor(messages.at(-1), bots)?.id : undefined
+    group && interrupted ? messageBot(messages.at(-1), bots)?.id : undefined
   const retrying = overloaded && retryBotId && !retried
 
   // Regenerate replaces the partial reply on both ends. Never replay desktop actions.
@@ -150,7 +146,7 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
   const busy = status === "submitted" || status === "streaming"
   const replying =
     group && status === "streaming"
-      ? messageAuthor(messages.at(-1), bots)
+      ? messageBot(messages.at(-1), bots)
       : undefined
 
   return (
@@ -158,7 +154,9 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
       <Conversation>
         <ConversationContent className="mx-auto w-full max-w-3xl">
           {messages.map((message) => {
-            const author = group ? messageAuthor(message, bots) : undefined
+            const bot = group ? messageBot(message, bots) : undefined
+            const author = message.role === "assistant" ? bot : undefined
+            const recipient = message.role === "user" ? bot : undefined
             return (
               <Message
                 key={message.id}
@@ -185,6 +183,19 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
                       <MessageResponse key={index}>{part.text}</MessageResponse>
                     ) : (
                       <span key={index} className="whitespace-pre-wrap">
+                        {recipient && index === 0 && (
+                          <Badge
+                            variant="outline"
+                            className="mr-2 max-w-full bg-background/60 pl-1 align-middle"
+                          >
+                            <ChatAvatar
+                              seed={recipient.avatar}
+                              className="size-4 shrink-0"
+                            />
+                            <span className="sr-only">To </span>
+                            <span className="truncate">{recipient.name}</span>
+                          </Badge>
+                        )}
                         {part.text}
                       </span>
                     )
@@ -237,7 +248,10 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
           onSubmit={({ text }) => {
             if (!busy && text.trim()) {
               setRetried(false)
-              return sendMessage({ text: text.trim() }, { metadata: { botId } })
+              return sendMessage(
+                { text: text.trim(), metadata: group ? { botId } : undefined },
+                { metadata: { botId } }
+              )
             }
           }}
         >
