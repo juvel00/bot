@@ -2,6 +2,7 @@ import { setTimeout as delay } from "node:timers/promises"
 import { tool } from "ai"
 import { and, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/neon-http"
+import { decode } from "jpeg-js"
 import { z } from "zod"
 
 import { bots, chatMembers, chats } from "@/db/schema"
@@ -27,6 +28,22 @@ async function openSandbox(chatId: string) {
 
 type Sandbox = Awaited<ReturnType<typeof openSandbox>>
 
+function hasDesktopContent(base64: string) {
+  const { data, width, height } = decode(Buffer.from(base64, "base64"), {
+    formatAsRGBA: false,
+  })
+  // Xvfb can display only the cursor while XFCE starts. Ignore JPEG noise
+  // and require visible pixels across more than 0.1% of the frame.
+  const threshold = width * height * 0.001
+  let visible = 0
+  for (let i = 0; i < data.length; i += 3) {
+    if (Math.max(data[i], data[i + 1], data[i + 2]) > 12) {
+      if (++visible > threshold) return true
+    }
+  }
+  return false
+}
+
 async function sandboxPath(box: Sandbox, path: string) {
   if (path !== "~" && !path.startsWith("~/")) return path
   const home = await box.getUserHomeDir()
@@ -45,6 +62,7 @@ export function computerTools(chatId: string, connect = openSandbox) {
   let queue = Promise.resolve()
   let sandbox: Sandbox | undefined
   let desktopReady = false
+  let firstFrame = true
   let connectedAt = 0
 
   function run<T>(
@@ -65,6 +83,7 @@ export function computerTools(chatId: string, connect = openSandbox) {
         if (desktop && !desktopReady) {
           await ensureDesktop(sandbox)
           desktopReady = true
+          firstFrame = true
         }
         signal?.throwIfAborted()
         return await action(sandbox)
@@ -99,16 +118,20 @@ export function computerTools(chatId: string, connect = openSandbox) {
         run(
           abortSignal,
           async (box) => {
-            const { screenshot } =
-              await box.computerUse.screenshot.takeCompressed({
-                format: "jpeg",
-                quality: 75,
-                showCursor: true,
-              })
-            if (!screenshot) throw new Error("Empty screenshot")
-            return {
-              base64: screenshot.replace(/^data:image\/jpeg;base64,/, ""),
+            for (let attempt = 0; attempt < 6; attempt++) {
+              if (attempt) await delay(500, undefined, { signal: abortSignal })
+              const { screenshot } =
+                await box.computerUse.screenshot.takeCompressed({
+                  format: "jpeg",
+                  quality: 75,
+                  showCursor: true,
+                })
+              const base64 = screenshot?.replace(/^data:image\/jpeg;base64,/, "")
+              if (!base64 || (firstFrame && !hasDesktopContent(base64))) continue
+              firstFrame = false
+              return { base64 }
             }
+            throw new Error("Desktop did not render a screenshot")
           },
           true
         ),
