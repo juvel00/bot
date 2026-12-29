@@ -94,6 +94,22 @@ export const insertBotSchema = createInsertSchema(bots, {
   instructions: z.string().trim().optional(),
 }).pick({ name: true, job: true, avatar: true, instructions: true })
 
+export const insertGroupChatSchema = createInsertSchema(chats, {
+  name: z.string().trim().min(1, "Enter a group name."),
+})
+  .pick({ name: true })
+  .extend({
+    botIds: z
+      .array(z.string().trim().min(1))
+      .min(2, "Select at least two bots.")
+      .refine(
+        (ids) => new Set(ids).size === ids.length,
+        "Select each bot only once."
+      ),
+  })
+
+export type GroupChatInput = z.infer<typeof insertGroupChatSchema>
+export type ChatBot = Pick<Bot, "id" | "name" | "avatar">
 export type BotInput = z.infer<typeof insertBotSchema>
 export type Bot = typeof bots.$inferSelect
 export type NewBot = typeof bots.$inferInsert

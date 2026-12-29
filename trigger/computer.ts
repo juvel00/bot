@@ -19,8 +19,7 @@ async function openSandbox(chatId: string) {
       bots,
       and(eq(bots.id, chatMembers.botId), eq(bots.userId, chats.userId))
     )
-    .where(eq(chats.id, chatId))
-    .orderBy(chatMembers.joinedAt, chatMembers.botId)
+    .where(and(eq(chats.id, chatId), eq(chats.kind, "direct")))
     .limit(1)
   if (!bot?.sandboxId) throw new Error("Missing sandbox")
   return startBotSandbox(bot.id, bot.sandboxId)
@@ -126,8 +125,12 @@ export function computerTools(chatId: string, connect = openSandbox) {
                   quality: 75,
                   showCursor: true,
                 })
-              const base64 = screenshot?.replace(/^data:image\/jpeg;base64,/, "")
-              if (!base64 || (firstFrame && !hasDesktopContent(base64))) continue
+              const base64 = screenshot?.replace(
+                /^data:image\/jpeg;base64,/,
+                ""
+              )
+              if (!base64 || (firstFrame && !hasDesktopContent(base64)))
+                continue
               firstFrame = false
               return { base64 }
             }

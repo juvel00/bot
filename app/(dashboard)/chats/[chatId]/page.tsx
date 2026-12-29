@@ -35,6 +35,25 @@ export default async function Page({
       }
     : undefined
 
+  const conversation = (
+    <Chat
+      key={chat.id}
+      id={chat.id}
+      bots={chat.bots}
+      group={chat.kind === "group"}
+      initialMessages={messages}
+      session={session}
+    />
+  )
+
+  if (chat.kind === "group")
+    return (
+      <div className="flex h-dvh min-w-0 flex-col">
+        <ChatHeader name={chat.name} bots={chat.bots} />
+        {conversation}
+      </div>
+    )
+
   return (
     <ChatDesktopProvider key={chat.id}>
       <ResizablePanelGroup
@@ -43,13 +62,7 @@ export default async function Page({
       >
         <ResizablePanel id="chat" minSize="35%" className="flex flex-col">
           <ChatHeader bot={chat.bot} />
-          <Chat
-            id={chat.id}
-            name={chat.bot.name}
-            instructions={chat.instructions}
-            initialMessages={messages}
-            session={session}
-          />
+          {conversation}
         </ResizablePanel>
         <WhenDesktopOpen>
           <ResizableHandle />

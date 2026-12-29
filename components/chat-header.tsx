@@ -5,20 +5,34 @@ import { MonitorIcon } from "lucide-react"
 import { BotDialog, type EditableBot } from "@/components/bot-dialog"
 import { ChatAvatar } from "@/components/chat-avatar"
 import { useChatDesktop } from "@/components/chat-desktop"
+import { GroupChatAvatar } from "@/components/group-chat-avatar"
+import type { ChatBot } from "@/db/schema"
 import { Button } from "@/components/ui/button"
 import { DialogTrigger } from "@/components/ui/dialog"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
-type ChatHeaderProps = {
-  bot: EditableBot
-}
+type ChatHeaderProps = { bot: EditableBot } | { bots: ChatBot[]; name: string }
 
-export function ChatHeader({ bot }: ChatHeaderProps) {
-  const { open, toggle } = useChatDesktop()
-
+export function ChatHeader(props: ChatHeaderProps) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
       <SidebarTrigger className="md:hidden" />
+      {"bot" in props ? (
+        <DirectHeader bot={props.bot} />
+      ) : (
+        <>
+          <GroupChatAvatar bots={props.bots} className="size-5" />
+          <span className="truncate text-sm font-medium">{props.name}</span>
+        </>
+      )}
+    </header>
+  )
+}
+
+function DirectHeader({ bot }: { bot: EditableBot }) {
+  const { open, toggle } = useChatDesktop()
+  return (
+    <>
       <BotDialog key={bot.id} bot={bot}>
         <DialogTrigger
           render={<Button type="button" variant="ghost" />}
@@ -41,6 +55,6 @@ export function ChatHeader({ bot }: ChatHeaderProps) {
       >
         <MonitorIcon />
       </Button>
-    </header>
+    </>
   )
 }

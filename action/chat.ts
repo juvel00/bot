@@ -8,13 +8,13 @@ import { getChat } from "@/chats/queries"
 
 const startSession = chat.createStartSessionAction("bot-chat")
 
-export async function startChatSession(chatId: string) {
+export async function startChatSession(chatId: string, botId: string) {
   const record = await getChat(chatId)
-  if (!record) notFound()
+  if (!record?.bots.some((bot) => bot.id === botId)) notFound()
 
   return startSession({
     chatId,
-    clientData: { instructions: record.instructions },
+    clientData: { botId },
   })
 }
 

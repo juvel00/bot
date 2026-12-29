@@ -6,7 +6,7 @@ import { ensureDesktop, getBotSandbox, startBotSandbox } from "@/lib/daytona"
 export async function connectDesktop(chatId: string) {
   // getChat authenticates with Clerk and checks ownership of both chat and bot.
   const chat = await getChat(chatId)
-  if (!chat?.sandboxId) return null
+  if (chat?.kind !== "direct" || !chat.sandboxId) return null
 
   const sandbox = await startBotSandbox(chat.bot.id, chat.sandboxId)
   await ensureDesktop(sandbox)
@@ -18,7 +18,7 @@ export async function connectDesktop(chatId: string) {
 
 export async function keepDesktopAlive(chatId: string) {
   const chat = await getChat(chatId)
-  if (!chat?.sandboxId) return false
+  if (chat?.kind !== "direct" || !chat.sandboxId) return false
   const sandbox = await getBotSandbox(chat.bot.id, chat.sandboxId)
   if (sandbox.state !== "started") return false
   await sandbox.refreshActivity()

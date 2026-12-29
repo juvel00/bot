@@ -10,10 +10,10 @@ import { bots, chatMembers, chats } from "@/db/schema"
 export const getChat = cache(async (chatId: string) => {
   if (typeof chatId !== "string" || !chatId) return
   const { userId } = await auth.protect()
-
-  const [chat] = await db
+  const members = await db
     .select({
-      id: chats.id,
+      kind: chats.kind,
+      name: chats.name,
       sandboxId: bots.sandboxId,
       bot: {
         id: bots.id,
@@ -34,19 +34,22 @@ export const getChat = cache(async (chatId: string) => {
       )
     )
     .orderBy(chatMembers.joinedAt, chatMembers.botId)
-    .limit(1)
 
-  if (!chat) return
-  const { name, job, instructions } = chat.bot
+  if (!members.length) return
+  const { kind, name, bot, sandboxId } = members[0]
+  const participants = members.map(({ bot: { id, name, avatar } }) => ({
+    id,
+    name,
+    avatar,
+  }))
+  if (kind === "group")
+    return { id: chatId, kind, name: name!, bots: participants }
   return {
-    ...chat,
-    instructions: [
-      `Your name is ${name}. Your assigned role is ${job}.`,
-      "Your purpose is to help the user accomplish their goal in that role. Tailor your answers to their situation, ask a focused question when essential details are missing, and be clear about uncertainty.",
-      "Your workspace is a dedicated Daytona sandbox, isolated from the user's device and other bots. Do not assume it is running or claim to know its current contents or state.",
-      instructions && `Additional guidance for your role\n${instructions}`,
-    ]
-      .filter(Boolean)
-      .join("\n\n"),
+    id: chatId,
+    kind,
+    name: bot.name,
+    bot,
+    sandboxId,
+    bots: participants,
   }
 })

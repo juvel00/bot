@@ -77,7 +77,7 @@ export function ChatSearch({ items }: { items: ChatSearchItem[] }) {
       <CommandDialog
         className="dark"
         title="Search chats"
-        description="Find a chat by bot name."
+        description="Find a chat by name."
         open={open}
         onOpenChange={setOpen}
       >

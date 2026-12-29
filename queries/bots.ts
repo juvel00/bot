@@ -1,33 +1,39 @@
 import "server-only"
 
 import { auth } from "@clerk/nextjs/server"
-import { and, desc, eq, sql } from "drizzle-orm"
+import { and, desc, eq } from "drizzle-orm"
 
 import { db } from "@/db"
 import { bots, chatMembers, chats } from "@/db/schema"
 
 export async function getUserChats() {
   const { userId } = await auth.protect()
-
-  const firstBot = db
-    .select({ name: bots.name, avatar: bots.avatar })
-    .from(chatMembers)
-    .innerJoin(bots, eq(chatMembers.botId, bots.id))
-    .where(and(eq(chatMembers.chatId, chats.id), eq(bots.userId, userId)))
-    .orderBy(chatMembers.joinedAt, chatMembers.botId)
-    .limit(1)
-    .as("first_bot")
-
-  return db
+  const rows = await db
     .select({
       id: chats.id,
-      name: firstBot.name,
-      avatar: firstBot.avatar,
+      kind: chats.kind,
+      name: chats.name,
       lastMessagePreview: chats.lastMessagePreview,
       lastMessageAt: chats.lastMessageAt,
+      bot: { id: bots.id, name: bots.name, avatar: bots.avatar },
     })
     .from(chats)
-    .innerJoinLateral(firstBot, sql`true`)
-    .where(eq(chats.userId, userId))
-    .orderBy(desc(chats.lastMessageAt), chats.id)
+    .innerJoin(chatMembers, eq(chatMembers.chatId, chats.id))
+    .innerJoin(bots, eq(chatMembers.botId, bots.id))
+    .where(and(eq(chats.userId, userId), eq(bots.userId, userId)))
+    .orderBy(
+      desc(chats.lastMessageAt),
+      chats.id,
+      chatMembers.joinedAt,
+      chatMembers.botId
+    )
+
+  return Array.from(Map.groupBy(rows, (row) => row.id).values(), (members) => {
+    const { bot, ...chat } = members[0]
+    return {
+      ...chat,
+      name: chat.kind === "group" ? chat.name! : bot.name,
+      bots: members.map((member) => member.bot),
+    }
+  })
 }

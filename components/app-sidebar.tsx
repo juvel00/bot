@@ -1,20 +1,11 @@
 import { UserButton } from "@clerk/nextjs"
 import { formatDistanceToNowStrict } from "date-fns"
-import { PlusIcon, UsersIcon } from "lucide-react"
 
-import { BotDialog } from "@/components/bot-dialog"
 import { ChatAvatar } from "@/components/chat-avatar"
 import { ChatSearch } from "@/components/chat-search"
 import { SidebarChats } from "@/components/sidebar-chats"
-import { Button } from "@/components/ui/button"
-import { DialogTrigger } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { CreateChatMenu } from "@/components/group-chat-dialog"
+import { GroupChatAvatar } from "@/components/group-chat-avatar"
 import {
   Sidebar,
   SidebarContent,
@@ -37,10 +28,17 @@ export async function AppSidebar() {
     name: chat.name,
     content: (
       <>
-        <ChatAvatar
-          seed={chat.avatar}
-          className="shrink-0 group-data-[collapsible=icon]:size-5"
-        />
+        {chat.kind === "group" ? (
+          <GroupChatAvatar
+            bots={chat.bots}
+            className="group-data-[collapsible=icon]:size-5"
+          />
+        ) : (
+          <ChatAvatar
+            seed={chat.bots[0].avatar}
+            className="size-8 shrink-0 group-data-[collapsible=icon]:size-5"
+          />
+        )}
         <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate font-medium">{chat.name}</span>
@@ -65,32 +63,11 @@ export async function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex justify-end group-data-[collapsible=icon]:justify-center">
-          <BotDialog>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="ghost" size="icon" aria-label="Create" />
-                }
-              >
-                <PlusIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="dark w-52">
-                <DropdownMenuGroup>
-                  <DialogTrigger
-                    nativeButton={false}
-                    render={<DropdownMenuItem />}
-                  >
-                    <PlusIcon className="text-muted-foreground" />
-                    Create new bot
-                  </DialogTrigger>
-                  <DropdownMenuItem>
-                    <UsersIcon className="text-muted-foreground" />
-                    Create group chat
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </BotDialog>
+          <CreateChatMenu
+            bots={chats.flatMap((chat) =>
+              chat.kind === "direct" ? chat.bots : []
+            )}
+          />
         </div>
         <ChatSearch items={items} />
       </SidebarHeader>
