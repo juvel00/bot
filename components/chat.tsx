@@ -5,7 +5,7 @@ import type { ChatSessionPersistedState } from "@trigger.dev/sdk/chat"
 import { useTriggerChatTransport } from "@trigger.dev/sdk/chat/react"
 import { getToolName, isToolUIPart, type UIMessage } from "ai/ui"
 import Image from "next/image"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { mintChatAccessToken, startChatSession } from "@/action/chat"
 import {
@@ -38,13 +38,14 @@ import {
   type ToolPart,
 } from "@/components/ai-elements/tool"
 import { ChatAvatar } from "@/components/chat-avatar"
+import { Button } from "@/components/ui/button"
 import { SelectGroup } from "@/components/ui/select"
 import type { ChatBot } from "@/db/schema"
 import type { botChat } from "@/trigger/chat"
 
 function ComputerCall({ part }: { part: ToolPart }) {
   const name = getToolName(part)
-  if (name === "viewScreen") return null
+  if (name === "viewScreen" || name === "handoff") return null
   const screen = name === "showScreen"
   const output = part.output
   const failed =
@@ -98,6 +99,18 @@ type ChatProps = {
   session?: ChatSessionPersistedState
 }
 
+function messageAuthor(message: UIMessage | undefined, bots: ChatBot[]) {
+  const metadata = message?.metadata
+  if (
+    message?.role !== "assistant" ||
+    !metadata ||
+    typeof metadata !== "object" ||
+    !("botId" in metadata)
+  )
+    return
+  return bots.find((bot) => bot.id === metadata.botId)
+}
+
 export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
   const [selectedId, setSelectedId] = useState(bots[0].id)
   const selected = bots.find((bot) => bot.id === selectedId) ?? bots[0]
@@ -109,41 +122,61 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
     accessToken: ({ chatId }) => mintChatAccessToken(chatId),
     sessions: session ? { [id]: session } : undefined,
   })
-  const { messages, sendMessage, status, stop, error } = useChat({
+  const { messages, sendMessage, regenerate, status, stop, error } = useChat({
     id,
     transport,
     messages: initialMessages,
     resume: session?.isStreaming,
   })
+  const [retried, setRetried] = useState(false)
+  const overloaded =
+    error && /high demand|model is overloaded/i.test(error.message)
+  const interrupted =
+    status === "error" && messages.at(-1)?.role === "assistant"
+  const retryBotId =
+    group && interrupted ? messageAuthor(messages.at(-1), bots)?.id : undefined
+  const retrying = overloaded && retryBotId && !retried
+
+  // Regenerate replaces the partial reply on both ends. Never replay desktop actions.
+  useEffect(() => {
+    if (!retrying || !retryBotId) return
+    const timer = setTimeout(() => {
+      setRetried(true)
+      void regenerate({ metadata: { botId: retryBotId } })
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [regenerate, retryBotId, retrying])
+
   const busy = status === "submitted" || status === "streaming"
+  const replying =
+    group && status === "streaming"
+      ? messageAuthor(messages.at(-1), bots)
+      : undefined
 
   return (
     <>
       <Conversation>
         <ConversationContent className="mx-auto w-full max-w-3xl">
           {messages.map((message) => {
-            const metadata = message.metadata
-            const author =
-              group &&
-              message.role === "assistant" &&
-              metadata &&
-              typeof metadata === "object" &&
-              "botId" in metadata
-                ? bots.find((bot) => bot.id === metadata.botId)
-                : undefined
+            const author = group ? messageAuthor(message, bots) : undefined
             return (
-              <Message key={message.id} from={message.role}>
+              <Message
+                key={message.id}
+                from={message.role}
+                className={author ? "flex-row items-start gap-3" : undefined}
+              >
                 {author && (
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <ChatAvatar seed={author.avatar} className="size-5" />
-                    {author.name}
-                  </div>
+                  <ChatAvatar
+                    seed={author.avatar}
+                    className="size-8 shrink-0"
+                  />
                 )}
                 <MessageContent
                   className={
                     message.role === "assistant" ? "w-full" : undefined
                   }
                 >
+                  {author && <span className="font-medium">{author.name}</span>}
                   {message.parts.map((part, index) => {
                     if (isToolUIPart(part))
                       return <ComputerCall key={part.toolCallId} part={part} />
@@ -162,13 +195,39 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
           })}
           {busy && (
             <p role="status" className="text-sm text-muted-foreground">
-              {name} is {status === "submitted" ? "thinking" : "working"}…
+              {replying?.name ?? name} is{" "}
+              {status === "submitted" ? "thinking" : "working"}…
             </p>
           )}
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              Couldn’t get a reply. Please try again.
+          {retrying ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              The model is busy. Retrying the reply…
             </p>
+          ) : (
+            error && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 text-sm text-destructive"
+              >
+                {overloaded
+                  ? "The model is busy. Please try again in a moment."
+                  : interrupted
+                    ? "The reply was interrupted."
+                    : "Couldn’t get a reply. Please try again."}
+                {retryBotId && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      void regenerate({ metadata: { botId: retryBotId } })
+                    }
+                  >
+                    Retry
+                  </Button>
+                )}
+              </div>
+            )
           )}
         </ConversationContent>
         <ConversationScrollButton />
@@ -176,8 +235,10 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
       <div className="mx-auto w-full max-w-3xl p-4">
         <PromptInput
           onSubmit={({ text }) => {
-            if (!busy && text.trim())
+            if (!busy && text.trim()) {
+              setRetried(false)
               return sendMessage({ text: text.trim() }, { metadata: { botId } })
+            }
           }}
         >
           <PromptInputTextarea
@@ -227,7 +288,7 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
               </PromptInputSelect>
             )}
             <PromptInputSubmit
-              status={status}
+              status={status === "error" ? "ready" : status}
               onStop={() => {
                 void stop()
                 void transport.stopGeneration(id)
