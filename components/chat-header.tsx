@@ -6,12 +6,15 @@ import { BotDialog, type EditableBot } from "@/components/bot-dialog"
 import { ChatAvatar } from "@/components/chat-avatar"
 import { useChatDesktop } from "@/components/chat-desktop"
 import { GroupChatAvatar } from "@/components/group-chat-avatar"
+import { GroupChatDialog } from "@/components/group-chat-dialog"
 import type { ChatBot } from "@/db/schema"
 import { Button } from "@/components/ui/button"
 import { DialogTrigger } from "@/components/ui/dialog"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
-type ChatHeaderProps = { bot: EditableBot } | { bots: ChatBot[]; name: string }
+type ChatHeaderProps =
+  | { bot: EditableBot }
+  | { id: string; bots: ChatBot[]; availableBots: ChatBot[]; name: string }
 
 export function ChatHeader(props: ChatHeaderProps) {
   return (
@@ -20,10 +23,24 @@ export function ChatHeader(props: ChatHeaderProps) {
       {"bot" in props ? (
         <DirectHeader bot={props.bot} />
       ) : (
-        <>
-          <GroupChatAvatar bots={props.bots} className="size-5" />
-          <span className="truncate text-sm font-medium">{props.name}</span>
-        </>
+        <GroupChatDialog
+          key={props.id}
+          bots={props.availableBots}
+          group={{
+            id: props.id,
+            name: props.name,
+            botIds: props.bots.map((bot) => bot.id),
+          }}
+        >
+          <DialogTrigger
+            render={<Button type="button" variant="ghost" />}
+            aria-label={`Edit ${props.name}`}
+            className="-ml-2 min-w-0 shrink gap-2 px-2"
+          >
+            <GroupChatAvatar bots={props.bots} className="size-5" />
+            <span className="truncate">{props.name}</span>
+          </DialogTrigger>
+        </GroupChatDialog>
       )}
     </header>
   )

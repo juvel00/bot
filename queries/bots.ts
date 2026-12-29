@@ -6,6 +6,15 @@ import { and, desc, eq } from "drizzle-orm"
 import { db } from "@/db"
 import { bots, chatMembers, chats } from "@/db/schema"
 
+export async function getUserBots() {
+  const { userId } = await auth.protect()
+  return db
+    .select({ id: bots.id, name: bots.name, avatar: bots.avatar })
+    .from(bots)
+    .where(eq(bots.userId, userId))
+    .orderBy(bots.name, bots.id)
+}
+
 export async function getUserChats() {
   const { userId } = await auth.protect()
   const rows = await db

@@ -95,6 +95,7 @@ function ComputerCall({ part }: { part: ToolPart }) {
 type ChatProps = {
   id: string
   bots: ChatBot[]
+  participants: ChatBot[]
   group: boolean
   initialMessages: UIMessage[]
   session?: ChatSessionPersistedState
@@ -107,7 +108,14 @@ function messageBot(message: UIMessage | undefined, bots: ChatBot[]) {
   return bots.find((bot) => bot.id === metadata.botId)
 }
 
-export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
+export function Chat({
+  id,
+  bots,
+  participants,
+  group,
+  initialMessages,
+  session,
+}: ChatProps) {
   const [selectedId, setSelectedId] = useState(bots[0].id)
   const selected = bots.find((bot) => bot.id === selectedId) ?? bots[0]
   const { id: botId, name } = selected
@@ -154,7 +162,7 @@ export function Chat({ id, bots, group, initialMessages, session }: ChatProps) {
       <Conversation>
         <ConversationContent className="mx-auto w-full max-w-3xl">
           {messages.map((message) => {
-            const bot = group ? messageBot(message, bots) : undefined
+            const bot = group ? messageBot(message, participants) : undefined
             const author = message.role === "assistant" ? bot : undefined
             const recipient = message.role === "user" ? bot : undefined
             return (

@@ -1,6 +1,7 @@
 import { defaultStorage } from "@trigger.dev/sdk/ai"
 import { notFound } from "next/navigation"
 
+import { getUserBots } from "@/queries/bots"
 import { mintChatAccessToken } from "@/action/chat"
 import { getChat } from "@/chats/queries"
 import { Chat } from "@/components/chat"
@@ -23,10 +24,13 @@ export default async function Page({
 
   if (!chat) notFound()
 
-  const { messages, cursors } = await defaultStorage.load({
-    chatId,
-    clientData: undefined,
-  })
+  const [{ messages, cursors }, availableBots] = await Promise.all([
+    defaultStorage.load({
+      chatId,
+      clientData: undefined,
+    }),
+    chat.kind === "group" ? getUserBots() : chat.bots,
+  ])
   const session = messages.length
     ? {
         publicAccessToken: await mintChatAccessToken(chatId),
@@ -41,6 +45,7 @@ export default async function Page({
       id={chat.id}
       bots={chat.bots}
       group={chat.kind === "group"}
+      participants={availableBots}
       initialMessages={messages}
       session={session}
     />
@@ -49,7 +54,12 @@ export default async function Page({
   if (chat.kind === "group")
     return (
       <div className="flex h-dvh min-w-0 flex-col">
-        <ChatHeader name={chat.name} bots={chat.bots} />
+        <ChatHeader
+          id={chat.id}
+          availableBots={availableBots}
+          name={chat.name}
+          bots={chat.bots}
+        />
         {conversation}
       </div>
     )

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import { Dialog as BaseDialog } from "@base-ui/react/dialog"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, UsersIcon } from "lucide-react"
@@ -8,9 +8,24 @@ import { useRouter } from "next/navigation"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
-import { createGroupChat } from "@/action/group-chat"
+import {
+  createGroupChat,
+  updateGroupChat,
+  deleteGroupChat,
+} from "@/action/group-chat"
 import { BotDialog } from "@/components/bot-dialog"
 import { ChatAvatar } from "@/components/chat-avatar"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -88,16 +103,23 @@ export function CreateChatMenu({ bots }: { bots: ChatBot[] }) {
   )
 }
 
-function GroupChatDialog({
+export function GroupChatDialog({
   bots,
   handle,
+  group,
+  children,
 }: {
   bots: ChatBot[]
-  handle: ReturnType<typeof BaseDialog.createHandle>
+  group?: GroupChatInput & { id: string }
+  children?: React.ReactNode
+  handle?: ReturnType<typeof BaseDialog.createHandle>
 }) {
   const router = useRouter()
   const { setOpenMobile } = useSidebar()
   const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [deleting, startDelete] = useTransition()
+  const [deleteError, setDeleteError] = useState<string>()
   const {
     register,
     control,
@@ -112,18 +134,22 @@ function GroupChatDialog({
 
   async function submit(values: GroupChatInput) {
     try {
-      const result = await createGroupChat(values)
+      const result = group
+        ? await updateGroupChat(group.id, values)
+        : await createGroupChat(values)
       if (result.error) {
         setError("root", { message: result.error })
         return
       }
       setOpen(false)
-      setOpenMobile(false)
-      toast.success(`${values.name} created`)
-      router.push(`/chats/${result.chatId}`)
+      toast.success(group ? "Group updated" : "Group created")
+      if ("chatId" in result) {
+        setOpenMobile(false)
+        router.push(`/chats/${result.chatId}`)
+      }
     } catch {
       setError("root", {
-        message: "Couldn't create the group chat. Please try again.",
+        message: "Couldn't save the group chat. Please try again.",
       })
     }
   }
@@ -133,19 +159,25 @@ function GroupChatDialog({
       handle={handle}
       open={open}
       onOpenChange={(next) => {
-        if (isSubmitting) return
-        if (next) reset()
+        if (isSubmitting || confirming || deleting) return
+        if (next)
+          reset({ name: group?.name ?? "", botIds: group?.botIds ?? [] })
         setOpen(next)
       }}
     >
+      {children}
       <DialogContent
         className="dark max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
         showCloseButton={!isSubmitting}
       >
         <DialogHeader>
-          <DialogTitle>New group chat</DialogTitle>
+          <DialogTitle>
+            {group ? "Edit group chat" : "New group chat"}
+          </DialogTitle>
           <DialogDescription>
-            Name the group and pick which bots are in it.
+            {group
+              ? "Rename the group or change which bots are in it."
+              : "Name the group and pick which bots are in it."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-5">
@@ -215,6 +247,55 @@ function GroupChatDialog({
             <FieldError errors={[errors.root]} />
           </FieldGroup>
           <DialogFooter>
+            {group && (
+              <AlertDialog
+                open={confirming}
+                onOpenChange={(next) => {
+                  if (deleting) return
+                  setDeleteError(undefined)
+                  setConfirming(next)
+                }}
+              >
+                <AlertDialogTrigger
+                  render={<Button type="button" variant="destructive" />}
+                  className="sm:mr-auto"
+                  disabled={isSubmitting}
+                >
+                  Delete group
+                </AlertDialogTrigger>
+                <AlertDialogContent className="dark">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="break-all">
+                      Delete {group.name}?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This permanently removes the group chat. Its bots and
+                      their direct chats will remain. This cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <FieldError>{deleteError}</FieldError>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel type="button" disabled={deleting}>
+                      Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      type="button"
+                      variant="destructive"
+                      disabled={deleting}
+                      onClick={() => {
+                        setDeleteError(undefined)
+                        startDelete(async () => {
+                          const { error } = await deleteGroupChat(group.id)
+                          setDeleteError(error)
+                        })
+                      }}
+                    >
+                      {deleting ? "Deleting…" : "Delete group"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
             <DialogClose
               render={
                 <Button
@@ -227,7 +308,13 @@ function GroupChatDialog({
               Cancel
             </DialogClose>
             <Button type="submit" disabled={isSubmitting || bots.length < 2}>
-              {isSubmitting ? "Creating…" : "Create group"}
+              {group
+                ? isSubmitting
+                  ? "Saving…"
+                  : "Save changes"
+                : isSubmitting
+                  ? "Creating…"
+                  : "Create group"}
             </Button>
           </DialogFooter>
         </form>
