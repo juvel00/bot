@@ -14,6 +14,7 @@ export const getChat = cache(async (chatId: string) => {
   const [chat] = await db
     .select({
       id: chats.id,
+      sandboxId: bots.sandboxId,
       bot: {
         id: bots.id,
         name: bots.name,

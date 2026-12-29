@@ -1,11 +1,11 @@
 import { setTimeout as delay } from "node:timers/promises"
-import { Daytona } from "@daytona/sdk"
 import { tool } from "ai"
 import { and, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/neon-http"
 import { z } from "zod"
 
 import { bots, chatMembers, chats } from "@/db/schema"
+import { ensureDesktop, startBotSandbox } from "@/lib/daytona"
 
 async function openSandbox(chatId: string) {
   const url = process.env.DATABASE_URL
@@ -22,13 +22,7 @@ async function openSandbox(chatId: string) {
     .orderBy(chatMembers.joinedAt, chatMembers.botId)
     .limit(1)
   if (!bot?.sandboxId) throw new Error("Missing sandbox")
-  const sandbox = await new Daytona().v0.get(bot.sandboxId)
-  if (sandbox.labels?.botId !== bot.id) throw new Error("Sandbox mismatch")
-  if (sandbox.state === "stopping") await sandbox.waitUntilStopped()
-  if (sandbox.state === "starting") await sandbox.waitUntilStarted()
-  else if (sandbox.state !== "started") await sandbox.start()
-  else await sandbox.refreshActivity()
-  return sandbox
+  return startBotSandbox(bot.id, bot.sandboxId)
 }
 
 type Sandbox = Awaited<ReturnType<typeof openSandbox>>
@@ -69,9 +63,7 @@ export function computerTools(chatId: string, connect = openSandbox) {
           desktopReady = false
         }
         if (desktop && !desktopReady) {
-          const computer = sandbox.computerUse
-          if ((await computer.getStatus()).status !== "active")
-            await computer.start()
+          await ensureDesktop(sandbox)
           desktopReady = true
         }
         signal?.throwIfAborted()

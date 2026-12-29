@@ -1,7 +1,10 @@
+"use client"
+
 import { MonitorIcon } from "lucide-react"
 
 import { BotDialog, type EditableBot } from "@/components/bot-dialog"
 import { ChatAvatar } from "@/components/chat-avatar"
+import { useChatDesktop } from "@/components/chat-desktop"
 import { Button } from "@/components/ui/button"
 import { DialogTrigger } from "@/components/ui/dialog"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -11,6 +14,8 @@ type ChatHeaderProps = {
 }
 
 export function ChatHeader({ bot }: ChatHeaderProps) {
+  const { open, toggle } = useChatDesktop()
+
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
       <SidebarTrigger className="md:hidden" />
@@ -30,7 +35,9 @@ export function ChatHeader({ bot }: ChatHeaderProps) {
         size="icon"
         className="ml-auto"
         aria-label="Desktop"
-        disabled
+        aria-expanded={open}
+        aria-controls={open ? "chat-desktop" : undefined}
+        onClick={toggle}
       >
         <MonitorIcon />
       </Button>

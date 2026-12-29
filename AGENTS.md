@@ -96,6 +96,10 @@ Only JavaScript and the HTTP API have a pre-10 form. The other six cores were
 released in 2026 and never had one, so any older-looking PHP, Python, Rust, Go,
 Dart or C# API attributed to DiceBear is invented rather than outdated.
 
+## Railway deployments
+
+Railway production uses a separate Trigger.dev production key. Preserve the deployed `TRIGGER_SECRET_KEY` when syncing environment variables. Never copy the development key from `.env.local` to Railway. If the production key is missing, request it securely.
+
 <!-- TRIGGER.DEV SKILLS START -->
 ## Trigger.dev agent skills
 

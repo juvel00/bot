@@ -4,7 +4,14 @@ import { notFound } from "next/navigation"
 import { mintChatAccessToken } from "@/action/chat"
 import { getChat } from "@/chats/queries"
 import { Chat } from "@/components/chat"
+import { ChatDesktopProvider, WhenDesktopOpen } from "@/components/chat-desktop"
 import { ChatHeader } from "@/components/chat-header"
+import { DesktopPreview } from "@/components/desktop-preview"
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable"
 
 export default async function Page({
   params,
@@ -29,16 +36,28 @@ export default async function Page({
     : undefined
 
   return (
-    <div className="flex h-dvh min-w-0 flex-col">
-      <ChatHeader bot={chat.bot} />
-      <Chat
-        key={chat.id}
-        id={chat.id}
-        name={chat.bot.name}
-        instructions={chat.instructions}
-        initialMessages={messages}
-        session={session}
-      />
-    </div>
+    <ChatDesktopProvider key={chat.id}>
+      <ResizablePanelGroup
+        orientation="horizontal"
+        style={{ height: "100dvh" }}
+      >
+        <ResizablePanel id="chat" minSize="35%" className="flex flex-col">
+          <ChatHeader bot={chat.bot} />
+          <Chat
+            id={chat.id}
+            name={chat.bot.name}
+            instructions={chat.instructions}
+            initialMessages={messages}
+            session={session}
+          />
+        </ResizablePanel>
+        <WhenDesktopOpen>
+          <ResizableHandle />
+          <ResizablePanel id="chat-desktop" defaultSize="50%" minSize="20%">
+            <DesktopPreview chatId={chat.id} />
+          </ResizablePanel>
+        </WhenDesktopOpen>
+      </ResizablePanelGroup>
+    </ChatDesktopProvider>
   )
 }
