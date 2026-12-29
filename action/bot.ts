@@ -19,6 +19,7 @@ import {
   insertBotSchema,
   type BotInput,
 } from "@/db/schema"
+import { memoryPath } from "@/lib/daytona"
 
 const daytona = new Daytona().v0
 
@@ -50,6 +51,7 @@ export async function createBot(input: BotInput) {
       autoDeleteInterval: -1,
     })
     sandboxId = sandbox.id
+    await sandbox.fs.uploadFile(Buffer.alloc(0), await memoryPath(sandbox))
     await sandbox.stop()
 
     await db.batch([
